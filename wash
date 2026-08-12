@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>Dan's Wash & Stay – Find a Laundromat</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: #333;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+    }
+
+    .app {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    h2 {
+      margin: 0 0 5px;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      text-align: center;
+      color: #666;
+    }
+
+    .location-controls {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .location-button {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #222;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .location-button:hover {
+      background: #f7f7f7;
+    }
+
+    .location-button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .status {
+      display: none;
+      max-width: 650px;
+      margin: 12px auto 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f5f5f5;
+      color: #555;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .status.error {
+      display: block;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .status.success {
+      display: block;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .status.loading {
+      display: block;
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    .status a {
+      color: inherit;
+      font-weight: 700;
+    }
+
+    .card {
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .card.nearest {
+      margin-bottom: 20px;
+      border-color: #111;
+      border-radius: 14px;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .branch-image {
+      display: block;
+      width: 100%;
+      height: 150px;
+      background: #eee;
+      object-fit: cover;
+    }
+
+    .card.nearest .branch-image {
+      height: 210px;
+    }
+
+    .card-content {
+      padding: 15px;
+    }
+
+    .title-row,
+    .footer-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .branch-name {
+      color: #111;
+      font-size: 16px;
+    }
+
+    .card.nearest .branch-name {
+      font-size: 18px;
+    }
+
+    .nearest-label {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #000;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .address {
+      color: #666;
+    }
+
+    .machines {
+      color: #888;
+      font-size: 13px;
+    }
+
+    .distance {
+      margin-top: 4px;
+      color: #111;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .footer-row {
+      margin-top: 12px;
+    }
+
+    .open-label {
+      color: #16a34a;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .direction-button {
+      display: inline-flex;
+      min-height: 40px;
+      padding: 8px 12px;
+      align-items: center;
+      gap: 4px;
+      border-radius: 7px;
+      background: #000;
+      color: #fff;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .arrow {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    .direction-button:hover .arrow {
+      transform: translateX(4px);
+    }
+
+    .note {
+      margin: 14px 0 0;
+      color: #888;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        padding: 14px;
+      }
+
+      .card.nearest .branch-image {
+        height: 180px;
+      }
+
+      .footer-row {
+        align-items: flex-start;
+      }
+
+      .direction-button {
+        padding: 8px 10px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <h2>Find our nearest laundromat</h2>
+
+    <p class="subtitle">
+      Dan's Wash & Stay 24h Self Service
+    </p>
+
+    <div class="location-controls">
+      <button
+        id="locationBtn"
+        class="location-button"
+        type="button"
+      >
+        Use my location
+      </button>
+
+      <div
+        id="status"
+        class="status"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </div>
+
+    <div id="listContainer"></div>
+
+    <p class="note">
+      Distance and walking time are estimates based on straight-line distance.
+    </p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const branches = [
+      {
+        name: "Pham Ngu Lao Laundromat",
+        address: "185/10 Pham Ngu Lao",
+        lat: 10.7685592,
+        lng: 106.6938188,
+        map: "https://www.google.com/maps/search/?api=1&query=10.7685592%2C106.6938188",
+        machines: "7 washers • 7 dryers",
+        image: "https://dans-washnstay.weebly.com/uploads/7/2/0/5/72050611/pham-ngu-lao.jpg"
+      },
+      {
+        name: "Bui Thi Xuan Laundromat",
+        address: "134/10 Bui Thi Xuan",
+        lat: 10.7699318,
+        lng: 106.6877081,
+        map: "https://www.google.com/maps/search/?api=1&query=10.7699318%2C106.6877081",
+        machines: "4 washers • 4 dryers",
+        image: "https://dans-washnstay.weebly.com/uploads/7/2/0/5/72050611/2.jpg"
+      },
+      {
+        name: "Cong Quynh Laundromat",
+        address: "102/18 Cong Quynh",
+        lat: 10.7647945,
+        lng: 106.6908676,
+        map: "https://www.google.com/maps/search/?api=1&query=10.7647945%2C106.6908676",
+        machines: "4 washers • 4 dryers",
+        image: "https://dans-washnstay.weebly.com/uploads/7/2/0/5/72050611/cong-quynh.jpg"
+      },
+      {
+        name: "Nguyen Van Thuong Laundromat",
+        address: "137 Nguyen Van Thuong",
+        lat: 10.8030157,
+        lng: 106.7196746,
+        map: "https://www.google.com/maps/search/?api=1&query=10.8030157%2C106.7196746",
+        machines: "4 washers • 4 dryers",
+        image: "https://dans-washnstay.weebly.com/uploads/7/2/0/5/72050611/nguyen-van-thuong.jpg"
+      }
+    ];
+
+    const locationButton = document.getElementById("locationBtn");
+    const listContainer = document.getElementById("listContainer");
+    const statusBox = document.getElementById("status");
+
+    function escapeHTML(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const earthRadiusKm = 6371;
+      const toRadians = degrees => degrees * Math.PI / 180;
+
+      const dLat = toRadians(lat2 - lat1);
+      const dLon = toRadians(lon2 - lon1);
+
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRadians(lat1)) *
+        Math.cos(toRadians(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+
+      const c = 2 * Math.atan2(
+        Math.sqrt(a),
+        Math.sqrt(1 - a)
+      );
+
+      return earthRadiusKm * c;
+    }
+
+    function formatDistance(km) {
+      let distanceText;
+
+      if (km < 1) {
+        distanceText = `${Math.round(km * 1000)} m`;
+      } else {
+        distanceText = `${km.toFixed(1)} km`;
+      }
+
+      // Approximation using an average walking speed of 5 km/h.
+      const walkingMinutes = Math.max(
+        1,
+        Math.round((km / 5) * 60)
+      );
+
+      return `${distanceText} • about ${walkingMinutes} min walk`;
+    }
+
+    function showStatus(message, type) {
+      statusBox.className = `status ${type}`;
+      statusBox.innerHTML = message;
+    }
+
+    function clearStatus() {
+      statusBox.className = "status";
+      statusBox.textContent = "";
+    }
+
+    function createCard(branch, isNearest = false) {
+      const article = document.createElement("article");
+
+      article.className = isNearest
+        ? "card nearest"
+        : "card";
+
+      const distanceHTML =
+        typeof branch.distance === "number"
+          ? `
+            <div class="distance">
+              ${escapeHTML(formatDistance(branch.distance))}
+            </div>
+          `
+          : "";
+
+      const nearestHTML = isNearest
+        ? `<span class="nearest-label">NEAREST</span>`
+        : "";
+
+      article.innerHTML = `
+        <img
+          class="branch-image"
+          src="${escapeHTML(branch.image)}"
+          alt="${escapeHTML(branch.name)}"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        >
+
+        <div class="card-content">
+          <div class="title-row">
+            <strong class="branch-name">
+              ${escapeHTML(branch.name)}
+            </strong>
+
+            ${nearestHTML}
+          </div>
+
+          <div class="address">
+            ${escapeHTML(branch.address)}
+          </div>
+
+          <div class="machines">
+            ${escapeHTML(branch.machines)}
+          </div>
+
+          ${distanceHTML}
+
+          <div class="footer-row">
+            <span class="open-label">
+              ● Open 24h
+            </span>
+
+            <a
+              class="direction-button"
+              href="${escapeHTML(branch.map)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View directions
+              <span class="arrow">→</span>
+            </a>
+          </div>
+        </div>
+      `;
+
+      const image = article.querySelector(".branch-image");
+
+      image.addEventListener("error", () => {
+        image.style.display = "none";
+      });
+
+      return article;
+    }
+
+    function renderBranches(data, nearestBranch = null) {
+      listContainer.innerHTML = "";
+
+      if (nearestBranch) {
+        listContainer.appendChild(
+          createCard(nearestBranch, true)
+        );
+      }
+
+      data.forEach(branch => {
+        if (
+          nearestBranch &&
+          branch.name === nearestBranch.name
+        ) {
+          return;
+        }
+
+        listContainer.appendChild(
+          createCard(branch, false)
+        );
+      });
+    }
+
+    function renderDefaultOrder() {
+      const defaultBranches = branches.map(branch => ({
+        ...branch
+      }));
+
+      renderBranches(defaultBranches);
+    }
+
+    function findNearest(position) {
+      const userLat = position.coords.latitude;
+      const userLng = position.coords.longitude;
+
+      const branchesWithDistance = branches
+        .map(branch => ({
+          ...branch,
+          distance: getDistance(
+            userLat,
+            userLng,
+            branch.lat,
+            branch.lng
+          )
+        }))
+        .sort((a, b) => a.distance - b.distance);
+
+      const nearestBranch = branchesWithDistance[0];
+
+      renderBranches(
+        branchesWithDistance,
+        nearestBranch
+      );
+
+      showStatus(
+        `Nearest location found: <strong>${escapeHTML(
+          nearestBranch.name
+        )}</strong>.`,
+        "success"
+      );
+
+      locationButton.textContent = "Update my location";
+      locationButton.disabled = false;
+    }
+
+    function explainLocationError(error) {
+      locationButton.disabled = false;
+      locationButton.textContent = "Try location again";
+
+      let message;
+
+      switch (error.code) {
+        case 1:
+          message =
+            "Location permission was denied. Enable location access in your browser and try again.";
+          break;
+
+        case 2:
+          message =
+            "Your current location could not be determined. Check GPS or network access and try again.";
+          break;
+
+        case 3:
+          message =
+            "Location detection timed out. Please try again.";
+          break;
+
+        default:
+          message =
+            "Location access is unavailable in this embedded page.";
+      }
+
+      const iframeHelp =
+        window.self !== window.top
+          ? `
+            Google Sites may block location inside an embedded frame.
+            <a
+              href="${escapeHTML(window.location.href)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open this finder in a new tab
+            </a>
+            and press “Use my location” again.
+          `
+          : "";
+
+      showStatus(
+        `${escapeHTML(message)} ${iframeHelp}`,
+        "error"
+      );
+    }
+
+    function detectNearest() {
+      clearStatus();
+
+      if (!window.isSecureContext) {
+        showStatus(
+          "Location requires HTTPS. Publish this page using an HTTPS address.",
+          "error"
+        );
+
+        return;
+      }
+
+      if (!("geolocation" in navigator)) {
+        showStatus(
+          "This browser does not support location detection.",
+          "error"
+        );
+
+        return;
+      }
+
+      locationButton.disabled = true;
+      locationButton.textContent = "Finding your location…";
+
+      showStatus(
+        "Requesting your current location…",
+        "loading"
+      );
+
+      navigator.geolocation.getCurrentPosition(
+        findNearest,
+        explainLocationError,
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 60000
+        }
+      );
+    }
+
+    locationButton.addEventListener(
+      "click",
+      detectNearest
+    );
+
+    renderDefaultOrder();
+  </script>
+</body>
+</html>
